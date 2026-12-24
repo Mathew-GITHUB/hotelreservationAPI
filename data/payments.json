@@ -1,0 +1,9 @@
+[
+  {
+    "paymentId": 1,
+    "bookingId": 1,
+    "amount": 5000,
+    "method": "upi",
+    "status": "paid"
+  }
+]

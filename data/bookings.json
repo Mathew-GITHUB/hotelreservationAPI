@@ -1,0 +1,12 @@
+[
+  {
+    "bookingId": 1,
+    "guestId": 1,
+    "roomId": 1,
+    "checkInDate": "2027-01-10",
+    "checkOutDate": "2027-01-12",
+    "nights": 2,
+    "totalCost": 5000,
+    "status": "cancelled"
+  }
+]

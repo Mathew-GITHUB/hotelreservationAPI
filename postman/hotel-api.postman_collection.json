@@ -1,0 +1,447 @@
+{
+  "info": {
+    "name": "Hotel Reservation API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Register guest",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/guests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Anu\",\"email\":\"anu{{$timestamp}}@example.com\",\"phone\":\"9876543210\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"guestId\",pm.response.json().guestId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create room",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/rooms",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"roomNumber\":\"R{{$timestamp}}\",\"roomType\":\"double\",\"pricePerNight\":2500}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"roomId\",pm.response.json().roomId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check availability",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/rooms/available?checkIn=2027-01-10&checkOut=2027-01-12",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"room is available\",()=>pm.expect(pm.response.json().some(r=>r.roomId==pm.collectionVariables.get(\"roomId\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create booking",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/bookings",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"guestId\":{{guestId}},\"roomId\":{{roomId}},\"checkInDate\":\"2027-01-10\",\"checkOutDate\":\"2027-01-12\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"bookingId\",pm.response.json().bookingId);pm.test(\"cost is 5000\",()=>pm.expect(pm.response.json().totalCost).to.eql(5000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Overlapping booking (rejected)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/bookings",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"guestId\":{{guestId}},\"roomId\":{{roomId}},\"checkInDate\":\"2027-01-10\",\"checkOutDate\":\"2027-01-12\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 409\",()=>pm.response.to.have.status(409));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid dates (rejected)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/bookings",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"guestId\":{{guestId}},\"roomId\":{{roomId}},\"checkInDate\":\"2027-01-12\",\"checkOutDate\":\"2027-01-10\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 400\",()=>pm.response.to.have.status(400));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get booking",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/bookings/{{bookingId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter bookings",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/bookings?status=confirmed&date=2027-01-10",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Record payment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/payments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\":{{bookingId}},\"amount\":5000,\"method\":\"upi\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 201\",()=>pm.response.to.have.status(201));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get payments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/booking/{{bookingId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create service request",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/service-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\":{{bookingId}},\"serviceType\":\"cleaning\",\"description\":\"Extra towels\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"requestId\",pm.response.json().requestId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get service requests",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/service-requests/booking/{{bookingId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update service request",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/service-requests/{{requestId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\":\"completed\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel booking",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/bookings/{{bookingId}}/cancel",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Availability after cancel",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/rooms/available?checkIn=2027-01-10&checkOut=2027-01-12",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"room is available\",()=>pm.expect(pm.response.json().some(r=>r.roomId==pm.collectionVariables.get(\"roomId\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guest booking history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/bookings?guestId={{guestId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List guests",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/guests",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get guest",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/guests/{{guestId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List rooms",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/rooms",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"status 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

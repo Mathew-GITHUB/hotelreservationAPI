@@ -1,0 +1,9 @@
+[
+  {
+    "requestId": 1,
+    "bookingId": 1,
+    "serviceType": "cleaning",
+    "description": "Extra towels",
+    "status": "completed"
+  }
+]
